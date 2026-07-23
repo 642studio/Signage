@@ -87,7 +87,7 @@ export type PlayerManifest = {
   screen: { id: string; name: string; orientation: ScreenOrientation; timezone: string };
   playlist: { id: string; name: string; loop: boolean; shuffle: boolean } | null;
   items: PlayerManifestItem[];
-  resolvedVia: "schedule" | "active_playlist" | "none";
+  resolvedVia: "schedule" | "ads" | "active_playlist" | "none";
   generatedAt: string;
 };
 
