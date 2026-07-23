@@ -40,5 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Claude Code local permissions (machine-specific, not shared)
+# Claude Code local permissions/session state (machine-specific, not shared)
 .claude/settings.local.json
+.claude/scheduled_tasks.lock

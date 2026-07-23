@@ -48,3 +48,26 @@ export async function getSignedDownloadUrl(key: string, expiresInSeconds = 3600)
   if (!s3) throw new Error("R2 no está configurado");
   return getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: expiresInSeconds });
 }
+
+/**
+ * URL firmada de PUT: el navegador sube el archivo directo a R2, sin pasar por nuestro
+ * servidor. Necesario porque Vercel limita a ~4.5MB el body de sus funciones serverless —
+ * cualquier spot de video real lo excede.
+ */
+export async function getSignedUploadUrl(key: string, contentType: string, expiresInSeconds = 900) {
+  const s3 = getClient();
+  if (!s3) throw new Error("R2 no está configurado");
+  return getSignedUrl(s3, new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: contentType }), {
+    expiresIn: expiresInSeconds,
+  });
+}
+
+/** El servidor vuelve a bajar el objeto (ya subido directo por el navegador) para procesarlo: checksum, thumbnail, ffprobe. */
+export async function downloadObject(key: string): Promise<Buffer> {
+  const s3 = getClient();
+  if (!s3) throw new Error("R2 no está configurado");
+  const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+  if (!res.Body) throw new Error(`Objeto vacío o no encontrado: ${key}`);
+  const bytes = await res.Body.transformToByteArray();
+  return Buffer.from(bytes);
+}

@@ -1,13 +1,14 @@
-import { randomUUID, createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { requireWorker } from "@/core/auth/api-context";
 import { getSupabaseAdminClient } from "@/services/supabase/admin";
-import { uploadObject } from "@/services/storage/r2";
+import { downloadObject, uploadObject } from "@/services/storage/r2";
 import { probeMedia } from "@/lib/media/probe";
 import type { MediaType } from "@/lib/types";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const THUMBNAIL_WIDTH = 480;
 
@@ -21,15 +22,16 @@ function resolveMediaType(mime: string): MediaType {
   return "other";
 }
 
-function sanitizeFilename(name: string) {
-  return name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
-}
-
 function extensionOf(name: string) {
   const idx = name.lastIndexOf(".");
   return idx >= 0 ? name.slice(idx) : "";
 }
 
+/**
+ * El navegador ya subió el archivo directo a R2 (ver /api/media/upload-url) — este paso
+ * solo baja ese objeto para procesarlo (checksum/thumbnail/ffprobe) e insertar la fila.
+ * Evita el límite de ~4.5MB que Vercel impone al body de sus funciones serverless.
+ */
 export async function POST(req: NextRequest) {
   const auth = await requireWorker(req);
   if (!auth.ok) {
@@ -41,27 +43,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Supabase admin no configurado" }, { status: 500 });
   }
 
-  const form = await req.formData();
-  const file = form.get("file");
-  const clientId = form.get("client_id");
-  const folderId = form.get("folder_id");
+  const body = await req.json().catch(() => null);
+  const { mediaId, storagePath, clientId, folderId, fileName, contentType } = body ?? {};
 
-  if (!(file instanceof File) || typeof clientId !== "string" || !clientId) {
-    return NextResponse.json({ error: "file y client_id son requeridos" }, { status: 400 });
+  if (
+    typeof mediaId !== "string" ||
+    typeof storagePath !== "string" ||
+    typeof clientId !== "string" ||
+    typeof fileName !== "string"
+  ) {
+    return NextResponse.json({ error: "mediaId, storagePath, clientId y fileName son requeridos" }, { status: 400 });
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const checksum = createHash("sha256").update(buffer).digest("hex");
-  const type = resolveMediaType(file.type);
-  const mediaId = randomUUID();
-  const storagePath = `${clientId}/${mediaId}-${sanitizeFilename(file.name)}`;
-
+  let buffer: Buffer;
   try {
-    await uploadObject(storagePath, buffer, file.type || "application/octet-stream");
+    buffer = await downloadObject(storagePath);
   } catch (e) {
-    const message = e instanceof Error ? e.message : "No se pudo subir el archivo a R2";
+    const message = e instanceof Error ? e.message : "No se pudo leer el archivo subido";
     return NextResponse.json({ error: message }, { status: 500 });
   }
+
+  const checksum = createHash("sha256").update(buffer).digest("hex");
+  const type = resolveMediaType(contentType || "");
 
   let width: number | null = null;
   let height: number | null = null;
@@ -70,7 +73,7 @@ export async function POST(req: NextRequest) {
   let thumbnailPath: string | null = null;
 
   if (type === "video" || type === "audio") {
-    const probe = await probeMedia(buffer, extensionOf(file.name));
+    const probe = await probeMedia(buffer, extensionOf(fileName));
     durationSeconds = probe.durationSeconds;
     codec = probe.codec;
     if (type === "video") {
@@ -110,7 +113,7 @@ export async function POST(req: NextRequest) {
       client_id: clientId,
       folder_id: typeof folderId === "string" && folderId ? folderId : null,
       type,
-      name: file.name,
+      name: fileName,
       storage_path: storagePath,
       thumbnail_url: thumbnailPath,
       width,

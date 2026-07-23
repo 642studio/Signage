@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/layout/PageHeader";
 import MediaCard from "@/components/media/MediaCard";
 import { isSupabaseConfigured, supabase } from "@/services/supabase/client";
-import { deleteMedia, fetchSignedUrls } from "@/lib/mediaClient";
+import { deleteMedia, fetchSignedUrls, uploadMedia } from "@/lib/mediaClient";
 import type { Client, Media } from "@/lib/types";
 
 export default function MediaPage() {
@@ -75,23 +75,10 @@ export default function MediaPage() {
     setUploading(true);
     setError(null);
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    const token = sessionData.session?.access_token;
-
     for (const file of Array.from(files)) {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("client_id", clientId);
-
-      const res = await fetch("/api/media/upload", {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: form,
-      });
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setError(body?.error || `No se pudo subir ${file.name}`);
+      const result = await uploadMedia(file, clientId);
+      if (!result.ok) {
+        setError(result.error ?? `No se pudo subir ${file.name}`);
       }
     }
 

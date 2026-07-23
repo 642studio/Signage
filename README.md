@@ -62,7 +62,9 @@ src/
     player/[deviceUuid]/     — El PLAYER: descarga/cachea/reproduce, sin AuthGuard (público
                                 por device_uuid, no por sesión de usuario)
     api/
-      media/upload|[id]|signed-urls/  — sube a R2, checksum/dimensiones/thumbnail/duración
+      media/upload-url|finalize|[id]|signed-urls/  — subida directa del navegador a R2 (URL
+                                firmada de PUT) + finalize procesa checksum/dimensiones/
+                                thumbnail/duración; evita el límite de ~4.5MB de Vercel
       player/[deviceUuid]/manifest    — resuelve schedule activo → playlist → items + signed URLs
       player/[deviceUuid]/heartbeat   — status online + métricas del dispositivo
   core/
