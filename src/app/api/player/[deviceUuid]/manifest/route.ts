@@ -4,16 +4,13 @@ import { getSignedDownloadUrl } from "@/services/storage/r2";
 import { getLocalDateString, getLocalDayAndMinutes, timeToMinutes } from "@/lib/player/schedule";
 import { buildLoop, type LoopCampaign } from "@/lib/ads/loopBuilder";
 import { frequencyFromSov } from "@/lib/ads/pricing";
+import { DEFAULT_SCREEN_INVENTORY } from "@/lib/ads/inventory";
 import type { MediaType, PlayerManifest, PlayerManifestItem } from "@/lib/types";
 
 export const runtime = "nodejs";
 
 const PLAYABLE_TYPES: MediaType[] = ["image", "gif", "video"];
 const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
-
-// Defaults de public.signage_screen_inventory — se usan si la pantalla nunca tuvo un
-// row explícito (aún no hay UI de inventario, eso llega en una fase posterior).
-const DEFAULT_INVENTORY = { operatingSecondsPerDay: 54000, houseReservePct: 0.15, baseLoopSeconds: 300 };
 
 type ScheduleRow = {
   id: string;
@@ -166,8 +163,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ devi
         .maybeSingle();
 
       const inventory = {
-        baseLoopSeconds: inventoryRow?.base_loop_seconds ?? DEFAULT_INVENTORY.baseLoopSeconds,
-        houseReservePct: inventoryRow?.house_reserve_pct ?? DEFAULT_INVENTORY.houseReservePct,
+        baseLoopSeconds: inventoryRow?.base_loop_seconds ?? DEFAULT_SCREEN_INVENTORY.baseLoopSeconds,
+        houseReservePct: inventoryRow?.house_reserve_pct ?? DEFAULT_SCREEN_INVENTORY.houseReservePct,
       };
 
       const loopCampaigns: LoopCampaign[] = activeCampaigns.map((c) => ({

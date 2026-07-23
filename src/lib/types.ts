@@ -108,3 +108,40 @@ export type Schedule = {
   enabled: boolean;
   created_at: string;
 };
+
+export type AdPlan = {
+  id: string;
+  name: string;
+  target_frequency_seconds: number;
+  base_price_mxn: number;
+  sort_order: number;
+  active: boolean;
+};
+
+export type ScreenInventory = {
+  screen_id: string;
+  operating_seconds_per_day: number;
+  house_reserve_pct: number;
+  base_loop_seconds: number;
+};
+
+export type AdCampaignStatus = "draft" | "active" | "paused" | "ended";
+
+export type AdCampaign = {
+  id: string;
+  screen_id: string;
+  client_id: string;
+  media_id: string;
+  plan_id: string | null;
+  spot_duration_seconds: number;
+  target_frequency_seconds: number | null;
+  sov_pct: number | null;
+  slots_per_loop: number | null;
+  category: string | null;
+  is_category_exclusive: boolean;
+  price_mxn: number;
+  status: AdCampaignStatus;
+  starts_on: string | null;
+  ends_on: string | null;
+  created_at: string;
+};
