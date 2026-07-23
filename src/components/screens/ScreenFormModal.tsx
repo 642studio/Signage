@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { supabase } from "@/services/supabase/client";
-import type { Client, Screen, ScreenGroup, ScreenOrientation } from "@/lib/types";
+import type { Client, Playlist, Screen, ScreenGroup, ScreenOrientation } from "@/lib/types";
 
 const inputClass =
   "h-10 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900";
@@ -25,6 +25,8 @@ export default function ScreenFormModal({
   const [name, setName] = useState(screen?.name ?? "");
   const [clientId, setClientId] = useState(screen?.client_id ?? clients[0]?.id ?? "");
   const [groupId, setGroupId] = useState(screen?.group_id ?? "");
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [activePlaylistId, setActivePlaylistId] = useState(screen?.active_playlist_id ?? "");
   const [location, setLocation] = useState(screen?.location ?? "");
   const [width, setWidth] = useState(screen?.resolution_width?.toString() ?? "1920");
   const [height, setHeight] = useState(screen?.resolution_height?.toString() ?? "1080");
@@ -35,6 +37,16 @@ export default function ScreenFormModal({
   const [error, setError] = useState<string | null>(null);
 
   const clientGroups = groups.filter((g) => g.client_id === clientId);
+
+  useEffect(() => {
+    if (!supabase || !clientId) return;
+    supabase
+      .from("signage_playlists")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("name")
+      .then(({ data }) => setPlaylists((data as Playlist[]) ?? []));
+  }, [clientId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +65,7 @@ export default function ScreenFormModal({
       orientation,
       os: os.trim() || null,
       timezone,
+      active_playlist_id: activePlaylistId || null,
     };
 
     const { error: dbError } = screen
@@ -109,6 +122,26 @@ export default function ScreenFormModal({
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label className={labelClass}>Playlist activa (opcional)</label>
+          <select
+            className={inputClass}
+            value={activePlaylistId}
+            onChange={(e) => setActivePlaylistId(e.target.value)}
+          >
+            <option value="">Sin asignar</option>
+            {playlists.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-400">
+            Se reproduce cuando no hay un horario del Scheduler ni campañas activas para esta
+            pantalla — es el fallback manual más simple para poner contenido a correr.
+          </p>
         </div>
 
         <div>

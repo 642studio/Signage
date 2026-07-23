@@ -29,6 +29,7 @@ export type Screen = {
   timezone: string;
   status: ScreenStatus;
   last_heartbeat_at: string | null;
+  active_playlist_id: string | null;
   created_at: string;
 };
 

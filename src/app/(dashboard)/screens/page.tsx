@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/layout/PageHeader";
 import StatusBadge from "@/components/screens/StatusBadge";
 import ScreenFormModal from "@/components/screens/ScreenFormModal";
+import ScreenStatusModal from "@/components/screens/ScreenStatusModal";
 import { isSupabaseConfigured, supabase } from "@/services/supabase/client";
-import type { Client, Screen, ScreenGroup, ScreenStatus } from "@/lib/types";
+import type { Client, Playlist, Screen, ScreenGroup, ScreenStatus } from "@/lib/types";
 
 const ONLINE_GRACE_MS = 90_000; // último heartbeat visto hace < 90s = online, sin necesitar un cron
 
@@ -32,18 +33,21 @@ export default function ScreensPage() {
   const [screens, setScreens] = useState<Screen[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [groups, setGroups] = useState<ScreenGroup[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Screen | null>(null);
+  const [viewingStatus, setViewingStatus] = useState<Screen | null>(null);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    const [screensRes, clientsRes, groupsRes] = await Promise.all([
+    const [screensRes, clientsRes, groupsRes, playlistsRes] = await Promise.all([
       supabase.from("signage_screens").select("*").order("created_at", { ascending: false }),
       supabase.from("clients").select("id,legal_name,display_name").order("legal_name"),
       supabase.from("signage_screen_groups").select("id,client_id,name").order("name"),
+      supabase.from("signage_playlists").select("*"),
     ]);
 
     if (screensRes.error) {
@@ -54,6 +58,7 @@ export default function ScreensPage() {
     }
     setClients((clientsRes.data as Client[]) ?? []);
     setGroups((groupsRes.data as ScreenGroup[]) ?? []);
+    setPlaylists((playlistsRes.data as Playlist[]) ?? []);
     setLoading(false);
   }, []);
 
@@ -72,6 +77,11 @@ export default function ScreensPage() {
   const groupName = (groupId: string | null) => {
     if (!groupId) return "—";
     return groups.find((g) => g.id === groupId)?.name ?? "—";
+  };
+
+  const playlistName = (playlistId: string | null) => {
+    if (!playlistId) return "Sin asignar";
+    return playlists.find((p) => p.id === playlistId)?.name ?? "—";
   };
 
   const handleDelete = async (screen: Screen) => {
@@ -146,6 +156,7 @@ export default function ScreensPage() {
               <th className="px-4 py-3">Resolución</th>
               <th className="px-4 py-3">Estado</th>
               <th className="px-4 py-3">Último heartbeat</th>
+              <th className="px-4 py-3">Contenido</th>
               <th className="px-4 py-3">Player</th>
               <th className="px-4 py-3" />
             </tr>
@@ -153,7 +164,7 @@ export default function ScreensPage() {
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
             {loading && (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={10} className="px-4 py-8 text-center text-gray-500">
                   Cargando...
                 </td>
               </tr>
@@ -161,7 +172,7 @@ export default function ScreensPage() {
 
             {!loading && screens.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={10} className="px-4 py-8 text-center text-gray-500">
                   Aún no hay pantallas registradas.
                 </td>
               </tr>
@@ -185,13 +196,32 @@ export default function ScreensPage() {
                   {formatHeartbeat(s.last_heartbeat_at)}
                 </td>
                 <td className="px-4 py-3">
+                  <p className="text-gray-600 dark:text-gray-300">{playlistName(s.active_playlist_id)}</p>
                   <button
-                    onClick={() => copyPlayerUrl(s)}
-                    title={s.device_uuid}
+                    onClick={() => setViewingStatus(s)}
                     className="text-xs text-brand-600 hover:underline dark:text-brand-400"
                   >
-                    Copiar link
+                    Ver ahora
                   </button>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-col items-start gap-1">
+                    <button
+                      onClick={() => copyPlayerUrl(s)}
+                      title={s.device_uuid}
+                      className="text-xs text-brand-600 hover:underline dark:text-brand-400"
+                    >
+                      Copiar link
+                    </button>
+                    <a
+                      href={playerUrl(s.device_uuid)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-brand-600 hover:underline dark:text-brand-400"
+                    >
+                      Abrir
+                    </a>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
@@ -225,6 +255,8 @@ export default function ScreensPage() {
           }}
         />
       )}
+
+      {viewingStatus && <ScreenStatusModal screen={viewingStatus} onClose={() => setViewingStatus(null)} />}
     </div>
   );
 }
