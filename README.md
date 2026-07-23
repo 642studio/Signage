@@ -97,7 +97,7 @@ CORS Policy) permitiendo `GET`/`HEAD` desde los orígenes donde corre el dashboa
 ```json
 [
   {
-    "AllowedOrigins": ["http://localhost:3000", "https://signage.642.com.mx"],
+    "AllowedOrigins": ["http://localhost:3000", "https://signage.642studio.com"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["*"],
     "MaxAgeSeconds": 3600
@@ -144,4 +144,5 @@ Proof of Play (Módulo 13), Multi-tenant portal para clientes, OTA de players na
 
 ## Deploy
 
-Dominio objetivo: `signage.642.com.mx`.
+Vive en Vercel, dominio `signage.642studio.com`, deploy automático desde `main` en
+[642studio/Signage](https://github.com/642studio/Signage).
