@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/layout/PageHeader";
+import ScreenInventoryEditor from "@/components/ads/ScreenInventoryEditor";
 import { isSupabaseConfigured, supabase } from "@/services/supabase/client";
 import { fetchScreenOccupancy, type ScreenOccupancyInfo } from "@/lib/ads/occupancyClient";
 import { frequencyFromSov } from "@/lib/ads/pricing";
@@ -64,14 +65,18 @@ export default function AdsInventoryPage() {
     }
   }, [clientId, loadScreensAndMedia]);
 
-  useEffect(() => {
+  const reloadOccupancy = useCallback(() => {
     if (!screenId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ver nota en screens/page.tsx
     setLoading(true);
     fetchScreenOccupancy(screenId)
       .then(setOccInfo)
       .finally(() => setLoading(false));
   }, [screenId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ver nota en screens/page.tsx
+    reloadOccupancy();
+  }, [reloadOccupancy]);
 
   const mediaName = (id: string) => media.find((m) => m.id === id)?.name ?? "—";
 
@@ -140,6 +145,13 @@ export default function AdsInventoryPage() {
 
       {!loading && occInfo && (
         <div className="space-y-6">
+          <ScreenInventoryEditor
+            key={screenId}
+            screenId={screenId}
+            inventory={occInfo.inventory}
+            onSaved={reloadOccupancy}
+          />
+
           <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
             <h3 className="mb-3 font-semibold text-gray-800 dark:text-white/90">SOV de la pantalla</h3>
             <div className="flex h-6 w-full overflow-hidden rounded-full">
