@@ -19,6 +19,7 @@ export const navItems: NavItem[] = [
   { href: "/scheduler", label: "Scheduler", phase: 1 },
   { href: "/ads/quote", label: "Cotizador", phase: 1 },
   { href: "/ads/campaigns", label: "Campañas", phase: 1 },
+  { href: "/ads/inventory", label: "Ocupación", phase: 1 },
   { href: "/layouts", label: "Layouts", phase: 2 },
   { href: "/analytics", label: "Analytics", phase: 2 },
   { href: "/settings", label: "Configuración", phase: 1 },
